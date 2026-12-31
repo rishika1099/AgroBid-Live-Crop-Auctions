@@ -95,7 +95,7 @@ const STRINGS = {
   record_ok: ['All {n} bids match their codes. Nothing was changed.', 'सभी {n} बोलियाँ अपने कोड से मेल खाती हैं। कुछ नहीं बदला गया।', 'మొత్తం {n} బిడ్లు వాటి కోడ్‌లతో సరిపోయాయి. ఏదీ మారలేదు.'],
   record_bad: ['This record does not match its codes. A bid may have been changed.', 'यह रिकॉर्ड कोड से मेल नहीं खाता। कोई बोली बदली गई हो सकती है।', 'ఈ రికార్డు కోడ్‌లతో సరిపోలేదు. ఏదైనా బిడ్‌ను మార్చి ఉండవచ్చు.'],
   code: ['Code', 'कोड', 'కోడ్'],
-  demo_note: ['This is a demo. Try it with a sample account. Everything resets when the site restarts, so do not enter real details.', 'यह एक डेमो है। नमूना खाते से आज़माएँ। साइट दोबारा शुरू होने पर सब कुछ मिट जाता है, इसलिए असली जानकारी न डालें।', 'ఇది డెమో. నమూనా ఖాతాతో ప్రయత్నించండి. సైట్ మళ్లీ మొదలైనప్పుడు అన్నీ చెరిగిపోతాయి, కాబట్టి నిజమైన వివరాలు ఇవ్వకండి.'],
+  signup_note: ['Accounts and listings are cleared from time to time.', 'खाते और नीलामियाँ समय-समय पर हटा दी जाती हैं।', 'ఖాతాలు, వేలాలు అప్పుడప్పుడు తొలగించబడతాయి.'],
   demo_farmer: ['Try as a farmer', 'किसान बनकर देखें', 'రైతుగా చూడండి'],
   demo_buyer: ['Try as a buyer', 'खरीदार बनकर देखें', 'కొనుగోలుదారుగా చూడండి'],
   language: ['Language', 'भाषा', 'భాష'],

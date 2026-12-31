@@ -36,14 +36,11 @@ function AccountForm({ onUser, demo }) {
   return (
     <Panel>
       {demo && (
-        <Box sx={{ mb: 2 }}>
-          <Typography sx={{ mb: 1.5 }}>{t('demo_note')}</Typography>
-          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-            {['farmer', 'buyer'].map((who) => (
-              <Button key={who} variant="contained" color="secondary" disabled={busy} sx={{ flex: '1 1 160px' }}
-                onClick={() => send('/login', demo[who])}>{t(`demo_${who}`)}</Button>
-            ))}
-          </Box>
+        <Box sx={{ mb: 2, display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+          {['farmer', 'buyer'].map((who) => (
+            <Button key={who} variant="contained" color="secondary" disabled={busy} sx={{ flex: '1 1 160px' }}
+              onClick={() => send('/login', demo[who])}>{t(`demo_${who}`)}</Button>
+          ))}
         </Box>
       )}
       <Tabs value={mode} onChange={(e, v) => { setMode(v); setError(null); }} variant="fullWidth" sx={{ mb: 2.5 }}>
@@ -65,6 +62,7 @@ function AccountForm({ onUser, demo }) {
           autoComplete={signup ? 'new-password' : 'current-password'}
           helperText={signup && t('password_help')}
           slotProps={{ htmlInput: signup ? { minLength: 8, maxLength: 72 } : {} }} />
+        {signup && demo && <Typography variant="body2" color="text.secondary">{t('signup_note')}</Typography>}
         {error && <Alert severity="error">{show(error)}</Alert>}
         <Button type="submit" variant="contained" size="large" disabled={busy}>{t(mode)}</Button>
       </Box>
