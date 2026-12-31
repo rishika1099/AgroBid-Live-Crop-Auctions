@@ -15,8 +15,8 @@ const Choice = ({ label, value, onChange, options }) => (
 );
 
 // Pickup or delivery, then payment. `item` is what is being bought, and `price` is for the goods.
-// The payment is for practice, so no card or UPI details are asked for.
-export default function Checkout({ item, price, deliveryPrices, user, children }) {
+// UPI and card go to the payment page. Cash is ordered straight away.
+export default function Checkout({ item, title, price, deliveryPrices, user, children }) {
   const { t, money, error: show } = useLanguage();
   const navigate = useNavigate();
   const canDeliver = deliveryPrices.length > 0;
@@ -30,10 +30,15 @@ export default function Checkout({ item, price, deliveryPrices, user, children }
 
   const submit = async (e) => {
     e.preventDefault();
+    const order = { ...item, delivery, city, address, payment };
+    if (payment !== 'cash') {
+      navigate('/pay', { state: { order, title, price, deliveryCost: quote?.cost ?? 0 } });
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
-      const { id } = await api('/orders', { method: 'POST', data: { ...item, delivery, city, address, payment } });
+      const { id } = await api('/orders', { method: 'POST', data: order });
       navigate(`/orders/${id}`);
     } catch (err) {
       setError(err);
@@ -66,9 +71,8 @@ export default function Checkout({ item, price, deliveryPrices, user, children }
       </Box>
       {error && <Alert severity="error">{show(error)}</Alert>}
       <Button type="submit" size="large" variant="contained" color="secondary" disabled={busy || !price}>
-        {t(payment === 'cash' ? 'place_order' : 'pay_now')}
+        {t(payment === 'cash' ? 'place_order' : 'go_to_payment')}
       </Button>
-      <Typography variant="body2" color="text.secondary">{t('no_real_money')}</Typography>
     </Box>
   );
 }

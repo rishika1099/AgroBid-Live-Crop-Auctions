@@ -20,6 +20,7 @@ import Auction from './pages/Auction.jsx';
 import Sell from './pages/Sell.jsx';
 import Shop from './pages/Shop.jsx';
 import Product from './pages/Product.jsx';
+import Pay from './pages/Pay.jsx';
 import Orders from './pages/Orders.jsx';
 import Order from './pages/Order.jsx';
 import Mine from './pages/Mine.jsx';
@@ -113,6 +114,7 @@ export default function App() {
           {farmer ? <Route path="/new" element={<Sell config={config} />} /> : <Route path="/saved" element={<Saved {...account} />} />}
           <Route path="/shop" element={<Shop crops={config.crops} />} />
           <Route path="/shop/:id" element={<Product user={user} />} />
+          <Route path="/pay" element={<Pay user={user} />} />
           <Route path="/orders" element={<Orders />} />
           <Route path="/orders/:id" element={<Order />} />
           <Route path="/mine" element={<Mine {...account} />} />

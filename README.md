@@ -77,6 +77,7 @@ npm start
 | `server/models.js` | What is stored in MongoDB |
 | `server/crops.js` | Baseline prices and the fee |
 | `client/src/pages/` | One file per screen |
+| `client/src/payment.js` | Test cards and payment form checks |
 | `client/src/theme.js` | Colours, lettering and frames |
 | `client/src/i18n.jsx` | Translations |
 | `art/make_art.py` | Draws the pixel art |
@@ -88,5 +89,5 @@ The pixel art is original, drawn by `art/make_art.py`, in the spirit of cosy far
 
 ## Good to know
 
-- **Payment is for practice.** Choosing UPI or card marks an order as paid, but no money moves and no card or UPI details are asked for. To take real payments, connect a payment company such as Razorpay in `server/shop.js`.
+- **Payment is for practice.** The payment page has card and UPI forms, but accepts only the test details shown on it, and refuses real ones. What you type is not sent to the server or saved, and no money moves. To take real payments, use a payment company such as Razorpay.
 - **Delivery** is priced per kilometre between the cities in `server/delivery.js`, at a sample rate. The farmer sends the goods and updates the order.

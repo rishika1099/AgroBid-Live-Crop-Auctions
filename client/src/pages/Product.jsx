@@ -40,7 +40,7 @@ export default function Product({ user }) {
         <Row label={t('crop')}>{t(`crop_${p.crop}`)}</Row>
         <Row label={t('harvest_date')}>{date(p.harvestDate)}</Row>
         {forSale && user.role === 'buyer' && (
-          <Checkout item={{ product: p.id, quantityKg: kg }} price={kg * p.pricePerKg} deliveryPrices={p.deliveryPrices} user={user}>
+          <Checkout item={{ product: p.id, quantityKg: kg }} title={p.title} price={kg * p.pricePerKg} deliveryPrices={p.deliveryPrices} user={user}>
             <TextField type="number" required label={t('quantity')} value={quantity} onChange={(e) => setQuantity(e.target.value)}
               slotProps={{
                 htmlInput: { min: 1, max: p.stockKg, step: 1, inputMode: 'numeric' },

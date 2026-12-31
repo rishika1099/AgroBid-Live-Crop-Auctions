@@ -80,7 +80,7 @@ function Outcome({ auction, user }) {
       )}
       {auction.order && <Button component={Link} to={`/orders/${auction.order}`} variant="contained" color="secondary" sx={{ mt: 2 }}>{t('view_order')}</Button>}
       {auction.leading && !auction.order && (
-        <Checkout item={{ auction: auction.id }} price={auction.highestBid} deliveryPrices={auction.deliveryPrices ?? []} user={user} />
+        <Checkout item={{ auction: auction.id }} title={auction.title} price={auction.highestBid} deliveryPrices={auction.deliveryPrices ?? []} user={user} />
       )}
       {!auction.highestBid && <Typography>{t('not_sold')}</Typography>}
     </Box>
