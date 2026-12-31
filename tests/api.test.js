@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import mongoose from 'mongoose';
 import request from 'supertest';
 import { MongoMemoryServer } from 'mongodb-memory-server';
+import { checkRecord } from '../client/src/record.js';
 import { createApp } from '../server/app.js';
 import { User, Auction, Image } from '../server/models.js';
 
@@ -159,4 +160,44 @@ test('photos: real images only, and only your own', async () => {
   assert.equal(got.headers['content-type'], 'image/png');
   assert.equal((await other.post('/api/auctions').send(lot({ image: id }))).body.code, 'bad_image');
   assert.equal((await farmer.post('/api/auctions').send(lot({ image: id }))).status, 201);
+});
+
+test('bid record: every bid is linked, and any later edit is detected', async () => {
+  const { buyer, rival, bid, url } = await market();
+  await bid(buyer, 2000);
+  await bid(rival, 2300);
+  await bid(buyer, 2600);
+  const record = (await rival.get(`${url}/record`)).body;
+  assert.deepEqual(record.bids.map((b) => b.amount), [2000, 2300, 2600]);
+  assert.equal(record.bids[0].bidder, undefined);
+  assert.equal(await checkRecord(record), true);
+
+  const edit = (change) => { const copy = structuredClone(record); change(copy.bids); return checkRecord(copy); };
+  assert.equal(await edit((b) => { b[1].amount = 2400; }), false);
+  assert.equal(await edit((b) => { b[0].name = 'Someone'; }), false);
+  assert.equal(await edit((b) => { b[2].at = now.toISOString().replace('2026', '2025'); }), false);
+  assert.equal(await edit((b) => { b.splice(1, 1); }), false);
+  assert.equal((await request(app).get(`${url}/record`)).status, 401);
+});
+
+test('many bids at once leave one unbroken record', async () => {
+  const { buyer, url } = await market();
+  const others = await Promise.all([...'abcdef'].map((c) => join('buyer', `Crowd ${c}`)));
+  const results = await Promise.all(others.map((o, i) => o.post(`${url}/bids`).send({ amount: 2100 + i * 10 })));
+  assert.ok(results.every((r) => [201, 409].includes(r.status)));
+  const record = (await buyer.get(`${url}/record`)).body;
+  assert.equal(record.bids.length, results.filter((r) => r.status === 201).length);
+  assert.equal(record.bids.at(-1).amount, 2150);
+  assert.equal(await checkRecord(record), true);
+});
+
+test('saved auctions: add, list, remove', async () => {
+  const { buyer, rival, url } = await market();
+  const id = url.split('/').at(-1);
+  assert.deepEqual((await buyer.put(`/api/saved/${id}`)).body.saved, [id]);
+  assert.deepEqual((await buyer.put(`/api/saved/${id}`)).body.saved, [id]);
+  assert.equal((await buyer.get('/api/saved')).body.items[0].id, id);
+  assert.equal((await rival.get('/api/saved')).body.items.length, 0);
+  assert.deepEqual((await buyer.delete(`/api/saved/${id}`)).body.saved, []);
+  assert.equal((await buyer.put('/api/saved/aaaaaaaaaaaaaaaaaaaaaaaa')).status, 404);
 });

@@ -10,6 +10,7 @@ export const User = model('User', new Schema({
   role: { type: String, enum: ['farmer', 'buyer'], required: true },
   phone: { type: String, default: '' },
   city: { type: String, default: '' },
+  saved: [ref('Auction')],
 }, { timestamps: true }));
 
 export const Image = model('Image', new Schema({
@@ -39,6 +40,7 @@ const auctionSchema = new Schema({
     name: String,
     amount: Number,
     at: Date,
+    hash: String,
   }],
   review: {
     type: new Schema({

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Alert, Box, Button, TextField, Typography } from '@mui/material';
 import { api } from '../api.js';
 import { useLanguage } from '../i18n.jsx';
+import { Panel } from '../parts.jsx';
 
 export default function Profile({ user, setUser }) {
   const { t, error: show } = useLanguage();
@@ -16,14 +17,14 @@ export default function Profile({ user, setUser }) {
     } catch (error) { setResult({ error }); }
   };
   return (
-    <Box component="form" onSubmit={submit} sx={{ maxWidth: 480, mx: 'auto', display: 'grid', gap: 2 }}>
-      <Typography variant="h3" component="h1">{t('profile')}</Typography>
+    <Panel component="form" onSubmit={submit} sx={{ maxWidth: 480, mx: 'auto', display: 'grid', gap: 2 }}>
+      <Typography variant="h2" component="h1">{t('profile')}</Typography>
       <TextField label={t('email')} value={user.email} disabled />
       <TextField name="name" label={t('name')} defaultValue={user.name} required slotProps={{ htmlInput: { maxLength: 60 } }} />
       <TextField name="phone" type="tel" label={t('phone')} defaultValue={user.phone} autoComplete="tel" />
       <TextField name="city" label={t('city')} defaultValue={user.city} slotProps={{ htmlInput: { maxLength: 80 } }} />
       {result && <Alert severity={result.ok ? 'success' : 'error'}>{result.ok ? t('saved') : show(result.error)}</Alert>}
       <Box><Button type="submit" variant="contained">{t('save')}</Button></Box>
-    </Box>
+    </Panel>
   );
 }

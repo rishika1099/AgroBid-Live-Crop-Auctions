@@ -6,6 +6,8 @@ An online marketplace where farmers auction their harvest directly to buyers, wi
 
 **[Read the full startup plan](docs/STARTUP_PLAN.md)**: the problem, survey, business model, costs, risks and funding.
 
+![Front page with a pixel-art farm](docs/images/home.jpg)
+
 ![Buyer page listing live auctions](docs/images/auctions.jpg)
 
 ## How it works
@@ -18,6 +20,10 @@ An online marketplace where farmers auction their harvest directly to buyers, wi
 **Fair to farmers:** an auction cannot start below the crop's baseline price, and AgroBid's 2% fee is shown before the farmer lists. Baseline prices and the fee are sample figures, set in `server/crops.js`.
 
 **Fair to buyers:** the server decides the time and the price. If two people send the same bid at the same moment, only one is accepted.
+
+**A bid record anyone can check:** each bid gets a code made from the bid and the code before it. If an old bid is edited, the codes stop matching, and the "Check the bid record" button says so. It is not a blockchain: whoever runs the site could still rebuild the whole record.
+
+Buyers can also search, save auctions for later and compare prices per kg.
 
 Listings without a photo from the farmer show a stock photo of the crop, labelled "Sample photo" ([credits](docs/PHOTO_CREDITS.md)).
 
@@ -60,10 +66,14 @@ npm start
 | `server/models.js` | What is stored in MongoDB |
 | `server/crops.js` | Baseline prices and the fee |
 | `client/src/pages/` | One file per screen |
+| `client/src/theme.js` | Colours, lettering and frames |
 | `client/src/i18n.jsx` | Translations |
+| `art/make_art.py` | Draws the pixel art |
 | `tests/` | API tests |
 
 Built with React, Material UI, Express and MongoDB.
+
+The pixel art is original, drawn by `art/make_art.py`, in the spirit of cosy farming games like Stardew Valley (no game assets are used).
 
 ## Not included
 

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Alert, Box, Button, InputAdornment, MenuItem, TextField, Typography } from '@mui/material';
 import { api, serverNow, shrinkPhoto } from '../api.js';
 import { useLanguage } from '../i18n.jsx';
+import { Panel } from '../parts.jsx';
 
 const pad = (n) => String(n).padStart(2, '0');
 const localDate = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -79,8 +80,8 @@ export default function NewAuction({ config }) {
   };
 
   return (
-    <Box component="form" onSubmit={submit} sx={{ maxWidth: 760, mx: 'auto', display: 'grid', gap: 2, gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', '& > *': { gridColumn: '1 / -1' } }}>
-      <Typography variant="h3" component="h1">{t('new_auction')}</Typography>
+    <Panel component="form" onSubmit={submit} sx={{ maxWidth: 820, mx: 'auto', display: 'grid', gap: 2, gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', '& > *': { gridColumn: '1 / -1' } }}>
+      <Typography variant="h2" component="h1">{t('new_auction')}</Typography>
       <TextField select {...field('crop', 'crop', '1 / -1')}>
         {Object.keys(config.crops).map((c) => <MenuItem key={c} value={c}>{t(`crop_${c}`)}</MenuItem>)}
       </TextField>
@@ -93,7 +94,7 @@ export default function NewAuction({ config }) {
       <TextField {...field('startPrice', 'start_price', 'span 1', number(minimum || 1, undefined, '₹', 'start'))}
         helperText={minimum > 0 && t('minimum', { x: money(minimum) })} />
       <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
-        <Button component="label" variant="outlined" color="success">
+        <Button component="label" variant="outlined">
           {t(photo ? 'change_photo' : 'add_photo')}
           <input type="file" accept="image/*" hidden onChange={choosePhoto} />
         </Button>
@@ -106,6 +107,6 @@ export default function NewAuction({ config }) {
       )}
       {error && <Alert severity="error">{show(error)}</Alert>}
       <Box><Button type="submit" variant="contained" disabled={busy}>{t('submit')}</Button></Box>
-    </Box>
+    </Panel>
   );
 }

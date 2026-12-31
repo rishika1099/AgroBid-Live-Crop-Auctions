@@ -1,5 +1,7 @@
 import bcrypt from 'bcryptjs';
+import mongoose from 'mongoose';
 import { User, Auction } from './models.js';
+import { bidHash, FIRST } from './record.js';
 
 // Made-up accounts, created only in an empty local database, never in one set by MONGODB_URI.
 export const DEMO_PASSWORD = 'harvest123';
@@ -21,10 +23,15 @@ export async function seedIfEmpty() {
   const now = Date.now();
   const at = (hours) => new Date(now + hours * HOUR);
   const lot = (seller, crop, title, quantityKg, startPrice, start, end, bids = [], review) => {
-    const list = bids.map(([bidder, amount, hour]) => ({
-      bidder, name: bidder.name.split(' ')[0], amount, at: at(hour),
-    })).reverse();
+    const _id = new mongoose.Types.ObjectId();
+    let hash = FIRST;
+    const list = bids.map(([bidder, amount, hour]) => {
+      const bid = { bidder, name: bidder.name.split(' ')[0], amount, at: at(hour) };
+      hash = bidHash(hash, _id.toString(), bid);
+      return { ...bid, hash };
+    }).reverse();
     return {
+      _id,
       seller, crop, title, quantityKg, startPrice, review,
       startAt: at(start), endAt: at(end), harvestDate: at(start - 48),
       bids: list, bidCount: list.length,

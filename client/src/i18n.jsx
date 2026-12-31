@@ -80,6 +80,21 @@ const STRINGS = {
   write_review: ['How was the produce?', 'उपज कैसी थी?', 'விளைபொருள் எப்படி இருந்தது?'],
   write_reply: ['Reply to this review', 'इस समीक्षा का जवाब दें', 'இந்த மதிப்புரைக்கு பதிலளிக்கவும்'],
   reply_from: ['Reply from the farmer', 'किसान का जवाब', 'விவசாயியின் பதில்'],
+  saved_auctions: ['Saved', 'सहेजी हुई', 'சேமித்தவை'],
+  save_auction: ['Save this auction', 'यह नीलामी सहेजें', 'இந்த ஏலத்தை சேமி'],
+  search: ['Search crops, farmers or places', 'फसल, किसान या जगह खोजें', 'பயிர், விவசாயி அல்லது ஊர் தேடவும்'],
+  no_match: ['No auctions match your search', 'आपकी खोज से कोई नीलामी नहीं मिली', 'உங்கள் தேடலுக்கு ஏலம் எதுவும் இல்லை'],
+  per_kg: ['{x} per kg', '{x} प्रति किलो', 'கிலோவுக்கு {x}'],
+  step_list: ['List your crop', 'फसल सूची में डालें', 'பயிரைப் பட்டியலிடுங்கள்'],
+  step_list_text: ['The farmer sets the start price and how long the auction runs.', 'किसान शुरुआती कीमत और नीलामी का समय तय करता है।', 'தொடக்க விலையையும் ஏல நேரத்தையும் விவசாயி முடிவு செய்வார்.'],
+  step_bid: ['Buyers bid', 'खरीदार बोली लगाते हैं', 'வாங்குவோர் ஏலம் கேட்பார்கள்'],
+  step_bid_text: ['Each bid must beat the last one, and everyone can see it.', 'हर बोली पिछली से ऊँची होनी चाहिए, और सब उसे देख सकते हैं।', 'ஒவ்வொரு ஏலமும் முந்தையதை விட அதிகமாக இருக்க வேண்டும். அனைவரும் பார்க்கலாம்.'],
+  step_sell: ['Highest bid wins', 'सबसे ऊँची बोली जीतती है', 'அதிக ஏலம் வெல்லும்'],
+  step_sell_text: ['Farmer and buyer deal directly. AgroBid keeps {p}%.', 'किसान और खरीदार सीधे सौदा करते हैं। AgroBid {p}% रखता है।', 'விவசாயியும் வாங்குபவரும் நேரடியாக பேசுவார்கள். AgroBid {p}% எடுத்துக்கொள்ளும்.'],
+  check_record: ['Check the bid record', 'बोलियों का रिकॉर्ड जाँचें', 'ஏலப் பதிவை சரிபார்'],
+  record_ok: ['All {n} bids match their codes. Nothing was changed.', 'सभी {n} बोलियाँ अपने कोड से मेल खाती हैं। कुछ नहीं बदला गया।', '{n} ஏலங்களும் குறியீடுகளுடன் பொருந்துகின்றன. எதுவும் மாற்றப்படவில்லை.'],
+  record_bad: ['This record does not match its codes. A bid may have been changed.', 'यह रिकॉर्ड कोड से मेल नहीं खाता। कोई बोली बदली गई हो सकती है।', 'இந்தப் பதிவு குறியீடுகளுடன் பொருந்தவில்லை. ஒரு ஏலம் மாற்றப்பட்டிருக்கலாம்.'],
+  code: ['Code', 'कोड', 'குறியீடு'],
   language: ['Language', 'भाषा', 'மொழி'],
   menu: ['Menu', 'मेनू', 'பட்டி'],
   crop_wheat: ['Wheat', 'गेहूँ', 'கோதுமை'],
@@ -139,7 +154,7 @@ export function LanguageProvider({ children }) {
       const s = STRINGS[key]?.[column] ?? key;
       return s.replace(/\{(\w+)\}/g, (_, name) => values[name]);
     };
-    const money = (n) => `₹${n.toLocaleString('en-IN')}`;
+    const money = (n) => `₹${n.toLocaleString('en-IN', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 })}`;
     return {
       language,
       setLanguage,

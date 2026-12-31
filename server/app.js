@@ -7,6 +7,7 @@ import mongoose from 'mongoose';
 import { rateLimit } from 'express-rate-limit';
 import { z } from 'zod';
 import { User, Auction, Image } from './models.js';
+import { bidHash, FIRST } from './record.js';
 import { CROPS, FEE_RATE, minStartPrice, feeFor } from './crops.js';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -69,7 +70,7 @@ function imageType(b) {
 }
 
 const me = (u) => ({
-  id: u.id, name: u.name, email: u.email, role: u.role, phone: u.phone, city: u.city,
+  id: u.id, name: u.name, email: u.email, role: u.role, phone: u.phone, city: u.city, saved: u.saved,
 });
 
 const summary = (a) => ({
@@ -247,7 +248,7 @@ export function createApp({ jwtSecret, production = false, clock = () => new Dat
       rating: rating ? { average: rating.average, count: rating.count } : null,
       mine,
       leading,
-      bids: a.bids.slice(0, 10).map((b) => ({ name: b.name, amount: b.amount, at: b.at })),
+      bids: a.bids.slice(0, 10).map((b) => ({ name: b.name, amount: b.amount, at: b.at, hash: b.hash })),
     };
     // Contact details are shared only between the farmer and the winner, only after the sale.
     if (a.endAt <= clock() && a.highestBidder && (mine || leading)) {
@@ -268,33 +269,35 @@ export function createApp({ jwtSecret, production = false, clock = () => new Dat
   api.post('/auctions/:id/bids', auth('buyer'), body('bid'), async (req, res) => {
     const { id } = req.params;
     const { amount } = req.data;
-    const now = clock();
-    const updated = await Auction.findOneAndUpdate({
-      _id: id,
-      startAt: { $lte: now },
-      endAt: { $gt: now },
-      startPrice: { $lte: amount },
-      highestBid: { $lt: amount },
-      highestBidder: { $ne: req.user._id },
-    }, {
-      $set: { highestBid: amount, highestBidder: req.user._id },
-      $inc: { bidCount: 1 },
-      $push: {
-        bids: {
-          $each: [{ bidder: req.user._id, name: req.user.name.split(/\s+/)[0], amount, at: now }],
-          $position: 0,
-        },
-      },
-    });
-    if (!updated) {
-      const a = await Auction.findById(id).select('-bids');
+    // Check, then save only if no other bid arrived in between. If one did, check again.
+    for (let attempt = 0; attempt < 20; attempt += 1) {
+      const now = clock();
+      const a = await Auction.findById(id).select({ bids: { $slice: 1 } });
       if (!a) throw new ApiError(404, 'not_found');
       if (now < a.startAt) throw new ApiError(409, 'not_started');
       if (now >= a.endAt) throw new ApiError(409, 'ended');
       if (a.highestBidder?.equals(req.user._id)) throw new ApiError(409, 'already_leading');
-      throw new ApiError(409, 'bid_too_low', { minimum: Math.max(a.startPrice, a.highestBid + 1) });
+      const minimum = Math.max(a.startPrice, a.highestBid + 1);
+      if (amount < minimum) throw new ApiError(409, 'bid_too_low', { minimum });
+
+      const bid = { bidder: req.user._id, name: req.user.name.split(/\s+/)[0], amount, at: now };
+      bid.hash = bidHash(a.bids[0]?.hash ?? FIRST, a.id, bid);
+      const saved = await Auction.updateOne({ _id: id, bidCount: a.bidCount }, {
+        $set: { highestBid: amount, highestBidder: req.user._id },
+        $inc: { bidCount: 1 },
+        $push: { bids: { $each: [bid], $position: 0 } },
+      });
+      if (saved.modifiedCount) return res.status(201).json(await detail(id, req.user));
     }
-    res.status(201).json(await detail(id, req.user));
+    throw new ApiError(503, 'server');
+  });
+
+  // The whole bid record, oldest first, so anyone signed in can check it.
+  api.get('/auctions/:id/record', auth(), async (req, res) => {
+    const a = await Auction.findById(req.params.id);
+    if (!a) throw new ApiError(404, 'not_found');
+    const bids = a.bids.map(({ name, amount, at, hash }) => ({ name, amount, at, hash })).reverse();
+    res.json({ id: a.id, bids });
   });
 
   api.post('/auctions/:id/review', auth('buyer'), body('review'), async (req, res) => {
@@ -315,6 +318,27 @@ export function createApp({ jwtSecret, production = false, clock = () => new Dat
     if (!updated) throw new ApiError(403, 'cannot_reply');
     res.status(201).json(await detail(req.params.id, req.user));
   });
+
+  // Saved auctions
+
+  api.get('/saved', auth(), async (req, res) => {
+    const items = await find({ _id: { $in: req.user.saved } }).select('-bids').sort('endAt');
+    res.json({ items: items.map(summary) });
+  });
+
+  const setSaved = (operator) => async (req, res) => {
+    const user = await User.findByIdAndUpdate(
+      req.user._id,
+      { [operator]: { saved: req.params.id } },
+      { returnDocument: 'after' },
+    );
+    res.json(me(user));
+  };
+  api.put('/saved/:id', auth(), async (req, res, next) => {
+    if (!(await Auction.exists({ _id: req.params.id }))) throw new ApiError(404, 'not_found');
+    next();
+  }, setSaved('$addToSet'));
+  api.delete('/saved/:id', auth(), setSaved('$pull'));
 
   // "My sales" for farmers, "My bids" for buyers.
 
