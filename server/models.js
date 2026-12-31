@@ -54,3 +54,53 @@ auctionSchema.index({ seller: 1, endAt: -1 });
 auctionSchema.index({ 'bids.bidder': 1 });
 
 export const Auction = model('Auction', auctionSchema);
+
+// Produce sold at a fixed price per kg, in any amount up to what is in stock.
+const productSchema = new Schema({
+  seller: { ...ref('User'), required: true },
+  crop: { type: String, required: true },
+  title: { type: String, required: true },
+  harvestDate: { type: Date, required: true },
+  stockKg: { type: Number, required: true, min: 0 },
+  pricePerKg: { type: Number, required: true },
+  image: ref('Image'),
+  active: { type: Boolean, default: true },
+}, { timestamps: true });
+productSchema.index({ active: 1, createdAt: -1 });
+
+export const Product = model('Product', productSchema);
+
+// Orders keep their own copy of the price and title, so later changes do not rewrite history.
+const orderSchema = new Schema({
+  product: ref('Product'),
+  auction: ref('Auction'),
+  buyer: { ...ref('User'), required: true },
+  seller: { ...ref('User'), required: true },
+  crop: { type: String, required: true },
+  title: { type: String, required: true },
+  image: ref('Image'),
+  quantityKg: { type: Number, required: true },
+  price: { type: Number, required: true },
+  fee: { type: Number, required: true },
+  delivery: {
+    method: { type: String, enum: ['pickup', 'delivery'], required: true },
+    address: String,
+    city: String,
+    km: Number,
+    cost: { type: Number, required: true },
+  },
+  payment: {
+    method: { type: String, enum: ['upi', 'card', 'cash'], required: true },
+    paid: { type: Boolean, required: true },
+    refunded: Boolean,
+    reference: String,
+  },
+  status: { type: String, required: true },
+  history: [{ _id: false, status: String, at: Date }],
+}, { timestamps: true });
+// One order per auction, even if the winner presses the button twice.
+orderSchema.index({ auction: 1 }, { unique: true, sparse: true });
+orderSchema.index({ buyer: 1, createdAt: -1 });
+orderSchema.index({ seller: 1, createdAt: -1 });
+
+export const Order = model('Order', orderSchema);

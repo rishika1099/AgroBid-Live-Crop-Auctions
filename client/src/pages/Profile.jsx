@@ -4,7 +4,7 @@ import { api } from '../api.js';
 import { useLanguage } from '../i18n.jsx';
 import { Panel } from '../parts.jsx';
 
-export default function Profile({ user, setUser }) {
+export default function Profile({ user, setUser, cities }) {
   const { t, error: show } = useLanguage();
   const [result, setResult] = useState(null);
   const submit = async (e) => {
@@ -22,7 +22,9 @@ export default function Profile({ user, setUser }) {
       <TextField label={t('email')} value={user.email} disabled />
       <TextField name="name" label={t('name')} defaultValue={user.name} required slotProps={{ htmlInput: { maxLength: 60 } }} />
       <TextField name="phone" type="tel" label={t('phone')} defaultValue={user.phone} autoComplete="tel" />
-      <TextField name="city" label={t('city')} defaultValue={user.city} slotProps={{ htmlInput: { maxLength: 80 } }} />
+      <TextField name="city" label={t('city')} defaultValue={user.city} slotProps={{ htmlInput: { maxLength: 80, list: 'cities' } }}
+        helperText={user.role === 'farmer' && t('city_help')} />
+      <datalist id="cities">{cities.map((c) => <option key={c} value={c} />)}</datalist>
       {result && <Alert severity={result.ok ? 'success' : 'error'}>{result.ok ? t('saved') : show(result.error)}</Alert>}
       <Box><Button type="submit" variant="contained">{t('save')}</Button></Box>
     </Panel>

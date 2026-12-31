@@ -8,6 +8,8 @@ import GavelIcon from '@mui/icons-material/Gavel';
 import AddIcon from '@mui/icons-material/AddCircle';
 import HeartIcon from '@mui/icons-material/Favorite';
 import ReceiptIcon from '@mui/icons-material/ReceiptLong';
+import BasketIcon from '@mui/icons-material/ShoppingBasket';
+import TruckIcon from '@mui/icons-material/LocalShipping';
 import { api } from './api.js';
 import { LANGUAGES, useLanguage } from './i18n.jsx';
 import { GOLD, INK, board } from './theme.js';
@@ -15,7 +17,11 @@ import { Loading, Pixel, initials } from './parts.jsx';
 import Landing from './pages/Landing.jsx';
 import Auctions from './pages/Auctions.jsx';
 import Auction from './pages/Auction.jsx';
-import NewAuction from './pages/NewAuction.jsx';
+import Sell from './pages/Sell.jsx';
+import Shop from './pages/Shop.jsx';
+import Product from './pages/Product.jsx';
+import Orders from './pages/Orders.jsx';
+import Order from './pages/Order.jsx';
 import Mine from './pages/Mine.jsx';
 import Saved from './pages/Saved.jsx';
 import Profile from './pages/Profile.jsx';
@@ -73,7 +79,9 @@ export default function App() {
   const farmer = user.role === 'farmer';
   const links = [
     ['/', 'auctions', GavelIcon],
-    farmer ? ['/new', 'create', AddIcon] : ['/saved', 'saved_auctions', HeartIcon],
+    ['/shop', 'shop', BasketIcon],
+    farmer ? ['/new', 'sell', AddIcon] : ['/saved', 'saved_auctions', HeartIcon],
+    ['/orders', 'orders', TruckIcon],
     ['/mine', farmer ? 'my_sales' : 'my_bids', ReceiptIcon],
   ];
   const current = links.some(([to]) => to === pathname) ? pathname : false;
@@ -87,7 +95,7 @@ export default function App() {
             <Pixel name="wheat" size={40} />
             <Typography variant="h3" component="span" sx={{ color: 'inherit', textShadow: `2px 2px 0 ${INK}` }}>AgroBid</Typography>
           </Box>
-          <Box component="nav" sx={{ display: { xs: 'none', md: 'flex' }, gap: 0.5, mr: 2 }}>
+          <Box component="nav" sx={{ display: { xs: 'none', lg: 'flex' }, gap: 0.5, mr: 2 }}>
             {links.map(([to, key]) => (
               <Button key={to} component={Link} to={to} aria-current={current === to ? 'page' : undefined}
                 sx={current === to ? { bgcolor: GOLD, color: INK, '&:hover': { bgcolor: GOLD } } : { color: '#fff', textShadow: `1px 1px 0 ${INK}` }}>
@@ -98,20 +106,25 @@ export default function App() {
           <Account user={user} onSignOut={signOut} />
         </Box>
       </Box>
-      <Box component="main" sx={{ maxWidth: 1240, mx: 'auto', px: { xs: 2, sm: 3 }, pt: 3, pb: { xs: 13, md: 6 } }}>
+      <Box component="main" sx={{ maxWidth: 1240, mx: 'auto', px: { xs: 2, sm: 3 }, pt: 3, pb: { xs: 13, lg: 6 } }}>
         <Routes>
           <Route path="/" element={<Auctions crops={config.crops} {...account} />} />
           <Route path="/auction/:id" element={<Auction {...account} />} />
-          {farmer ? <Route path="/new" element={<NewAuction config={config} />} /> : <Route path="/saved" element={<Saved {...account} />} />}
+          {farmer ? <Route path="/new" element={<Sell config={config} />} /> : <Route path="/saved" element={<Saved {...account} />} />}
+          <Route path="/shop" element={<Shop crops={config.crops} />} />
+          <Route path="/shop/:id" element={<Product user={user} />} />
+          <Route path="/orders" element={<Orders />} />
+          <Route path="/orders/:id" element={<Order />} />
           <Route path="/mine" element={<Mine {...account} />} />
-          <Route path="/profile" element={<Profile {...account} />} />
+          <Route path="/profile" element={<Profile {...account} cities={config.cities} />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Box>
-      <Paper component="nav" square elevation={0} sx={{ borderTop: `4px solid ${INK}`, display: { md: 'none' }, position: 'fixed', bottom: 0, left: 0, right: 0, zIndex: 10, pb: 'env(safe-area-inset-bottom)' }}>
+      <Paper component="nav" square elevation={0} sx={{ borderTop: `4px solid ${INK}`, display: { lg: 'none' }, position: 'fixed', bottom: 0, left: 0, right: 0, zIndex: 10, pb: 'env(safe-area-inset-bottom)' }}>
         <BottomNavigation showLabels value={current} sx={{ height: 68, bgcolor: 'transparent' }}>
           {links.map(([to, key, Icon]) => (
-            <BottomNavigationAction key={to} component={Link} to={to} value={to} label={t(key)} icon={<Icon />} />
+            <BottomNavigationAction key={to} component={Link} to={to} value={to} label={t(key)} icon={<Icon />}
+              sx={{ minWidth: 0, px: 0.25, '& .MuiBottomNavigationAction-label, & .MuiBottomNavigationAction-label.Mui-selected': { fontSize: 13, lineHeight: 1.25, textAlign: 'center' } }} />
           ))}
         </BottomNavigation>
       </Paper>

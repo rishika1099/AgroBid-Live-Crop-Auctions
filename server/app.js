@@ -6,7 +6,10 @@ import bcrypt from 'bcryptjs';
 import mongoose from 'mongoose';
 import { rateLimit } from 'express-rate-limit';
 import { z } from 'zod';
-import { User, Auction, Image } from './models.js';
+import { User, Auction, Image, Order } from './models.js';
+import { ApiError, text, validate } from './http.js';
+import { CITIES, deliveryPrices } from './delivery.js';
+import { addShop } from './shop.js';
 import { bidHash, FIRST } from './record.js';
 import { DEMO_BUYER, DEMO_FARMER, DEMO_PASSWORD } from './seed.js';
 import { CROPS, FEE_RATE, minStartPrice, feeFor } from './crops.js';
@@ -14,15 +17,6 @@ import { CROPS, FEE_RATE, minStartPrice, feeFor } from './crops.js';
 const DAY = 24 * 60 * 60 * 1000;
 const MAX_RUPEES = 1_000_000_000;
 
-// Errors carry a code. The client shows it in the user's language.
-class ApiError extends Error {
-  constructor(status, code, extra = {}) {
-    super(code);
-    Object.assign(this, { status, code, extra });
-  }
-}
-
-const text = (max) => z.string().trim().min(1).max(max);
 const schemas = {
   signup: z.object({
     name: text(60),
@@ -52,14 +46,7 @@ const schemas = {
   reply: z.object({ reply: text(500) }),
 };
 
-const body = (name) => (req, res, next) => {
-  const parsed = schemas[name].safeParse(req.body);
-  if (!parsed.success) {
-    throw new ApiError(400, 'invalid', { field: parsed.error.issues[0].path[0] });
-  }
-  req.data = parsed.data;
-  next();
-};
+const body = (name) => validate(schemas[name]);
 
 // Trust the file's own first bytes, not the type the browser claims.
 function imageType(b) {
@@ -144,7 +131,7 @@ export function createApp({ jwtSecret, production = false, demo = false, clock =
     farmer: { email: DEMO_FARMER, password: DEMO_PASSWORD },
     buyer: { email: DEMO_BUYER, password: DEMO_PASSWORD },
   };
-  api.get('/config', (req, res) => res.json({ crops: CROPS, feeRate: FEE_RATE, demo: demo && demoLogins }));
+  api.get('/config', (req, res) => res.json({ crops: CROPS, feeRate: FEE_RATE, cities: CITIES, demo: demo && demoLogins }));
 
   api.post('/signup', limiter, body('signup'), async (req, res) => {
     const { password, ...rest } = req.data;
@@ -263,6 +250,9 @@ export function createApp({ jwtSecret, production = false, demo = false, clock =
         const fee = feeFor(a.highestBid);
         view.sale = { price: a.highestBid, fee, earned: a.highestBid - fee };
       }
+      const order = await Order.exists({ auction: a._id });
+      if (order) view.order = order._id;
+      else if (leading) view.deliveryPrices = deliveryPrices(a.seller.city);
     }
     return view;
   }
@@ -362,6 +352,13 @@ export function createApp({ jwtSecret, production = false, demo = false, clock =
         totals.aboveStart += a.highestBid - a.startPrice;
         return { ...summary(a), fee, earned: a.highestBid - fee };
       });
+      const orders = await Order.find({ seller: req.user._id, product: { $exists: true }, status: { $ne: 'cancelled' } });
+      for (const o of orders) {
+        totals.sold += 1;
+        totals.sales += o.price;
+        totals.fees += o.fee;
+        totals.earned += o.price - o.fee;
+      }
       return res.json({ items, totals });
     }
     const auctions = await find({ 'bids.bidder': req.user._id }).sort('-endAt');
@@ -374,6 +371,8 @@ export function createApp({ jwtSecret, production = false, demo = false, clock =
       })),
     });
   });
+
+  addShop(api, { auth, clock });
 
   api.use(() => { throw new ApiError(404, 'not_found'); });
 

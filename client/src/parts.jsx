@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  Alert, Box, Card, CardActionArea, CardContent, CircularProgress, IconButton, Typography,
+  Alert, Box, Card, CardActionArea, CardContent, ButtonBase, CircularProgress, IconButton, InputAdornment, TextField, Typography,
 } from '@mui/material';
+import SearchIcon from '@mui/icons-material/Search';
 import HeartIcon from '@mui/icons-material/Favorite';
 import HeartOutlineIcon from '@mui/icons-material/FavoriteBorder';
 import { useLanguage } from './i18n.jsx';
@@ -131,6 +132,66 @@ export function AuctionCard({ auction, now, user, setUser, children }) {
 export const CardGrid = ({ children }) => (
   <Box sx={{ display: 'grid', gap: 2.5, gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 290px), 1fr))' }}>{children}</Box>
 );
+
+// Pictures as well as words, for people who find reading hard.
+function CropPicker({ crops, value, onChange }) {
+  const { t } = useLanguage();
+  return (
+    <Box role="group" aria-label={t('crop')} sx={{ display: 'flex', gap: '4px', overflowX: 'auto', pb: 1, mx: { xs: -2, sm: 0 }, px: { xs: 2, sm: 0 } }}>
+      {['', ...crops].map((crop) => {
+        const on = crop === value;
+        return (
+          <ButtonBase key={crop} aria-pressed={on} onClick={() => onChange(crop)}
+            sx={{ flex: 'none', width: 92, height: 88, p: 0.5, flexDirection: 'column', justifyContent: 'center', fontFamily: 'body1.fontFamily', fontSize: 14, fontWeight: 600, lineHeight: 1.2, border: `4px solid ${INK}`, bgcolor: on ? GOLD : '#f3c988', boxShadow: `inset 0 0 0 3px ${on ? '#fff3c4' : '#c98a4b'}`, color: INK, '&:focus-visible': { outline: '3px solid #fff' } }}>
+            {crop && <Pixel name={crop} size={40} />}
+            {t(crop ? `crop_${crop}` : 'all_crops')}
+          </ButtonBase>
+        );
+      })}
+    </Box>
+  );
+}
+
+export const Browse = ({ title, crops, crop, setCrop, search, setSearch }) => {
+  const { t } = useLanguage();
+  return (
+    <>
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2, justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
+        <Sign variant="h2" component="h1">{title}</Sign>
+        <TextField type="search" size="small" placeholder={t('search')} value={search} onChange={(e) => setSearch(e.target.value)}
+          sx={{ flex: '1 1 260px', maxWidth: 420, '& .MuiOutlinedInput-root': { minHeight: 48 } }}
+          slotProps={{ htmlInput: { 'aria-label': t('search') }, input: { startAdornment: <InputAdornment position="start"><SearchIcon /></InputAdornment> } }} />
+      </Box>
+      <CropPicker crops={Object.keys(crops)} value={crop} onChange={setCrop} />
+    </>
+  );
+};
+
+// Every word must appear somewhere in the title, crop, farmer or city.
+export const matcher = (search, t) => {
+  const words = search.toLowerCase().split(/\s+/).filter(Boolean);
+  return (a) => {
+    const text = [a.title, a.crop, t(`crop_${a.crop}`), a.seller.name, a.seller.city].join(' ').toLowerCase();
+    return words.every((w) => text.includes(w));
+  };
+};
+
+export const TwoColumns = ({ children }) => (
+  <Box sx={{ display: 'grid', gap: { xs: 2.5, md: 4 }, gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'minmax(0, 1.2fr) minmax(0, 1fr)' }, alignItems: 'start' }}>{children}</Box>
+);
+
+// "Packed" means "ready to collect" when the buyer is picking it up.
+export const statusKey = (status, method) => (status === 'packed' && method === 'pickup' ? 'status_ready' : `status_${status}`);
+
+export function StatusTag({ order }) {
+  const { t } = useLanguage();
+  const [color, background] = { delivered: ['#fff', LEAF], cancelled: ['#fff', '#6b4423'] }[order.status] ?? [INK, GOLD];
+  return (
+    <Typography component="span" sx={{ display: 'inline-block', px: 1.25, border: `3px solid ${INK}`, fontWeight: 600, color, bgcolor: background }}>
+      {t(statusKey(order.status, order.delivery.method))}
+    </Typography>
+  );
+}
 
 export function Loading({ error }) {
   const { error: show } = useLanguage();

@@ -5,7 +5,7 @@ import request from 'supertest';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import { checkRecord } from '../client/src/record.js';
 import { createApp } from '../server/app.js';
-import { User, Auction, Image } from '../server/models.js';
+import { User, Auction, Image, Order, Product } from '../server/models.js';
 
 const MINUTE = 60_000;
 let mongo;
@@ -15,14 +15,14 @@ let app;
 before(async () => {
   mongo = await MongoMemoryServer.create();
   await mongoose.connect(mongo.getUri('test'));
-  await User.init();
+  await Promise.all([User.init(), Order.init()]);
 });
 after(async () => {
   await mongoose.disconnect();
   await mongo.stop();
 });
 beforeEach(async () => {
-  await Promise.all([User, Auction, Image].map((m) => m.deleteMany({})));
+  await Promise.all([User, Auction, Image, Order, Product].map((m) => m.deleteMany({})));
   now = new Date('2026-01-10T10:00:00Z');
   app = createApp({ jwtSecret: 'test', clock: () => now, authLimit: 1000 });
 });
@@ -200,4 +200,122 @@ test('saved auctions: add, list, remove', async () => {
   assert.equal((await rival.get('/api/saved')).body.items.length, 0);
   assert.deepEqual((await buyer.delete(`/api/saved/${id}`)).body.saved, []);
   assert.equal((await buyer.put('/api/saved/aaaaaaaaaaaaaaaaaaaaaaaa')).status, 404);
+});
+
+const shelf = { crop: 'tomato', title: 'Tomatoes', harvestDate: '2026-01-09', stockKg: 50, pricePerKg: 30 };
+const pickup = { delivery: 'pickup', payment: 'upi' };
+
+async function shop(extra, city = 'Vellore') {
+  const farmer = await join('farmer', 'Shop Farmer');
+  const buyer = await join('buyer', 'Shop Buyer');
+  await farmer.put('/api/me').send({ name: 'Shop Farmer', phone: '', city });
+  const res = await farmer.post('/api/products').send({ ...shelf, ...extra });
+  assert.equal(res.status, 201);
+  const product = res.body.id;
+  return { farmer, buyer, product, order: (who, data) => who.post('/api/orders').send({ product, quantityKg: 10, ...pickup, ...data }) };
+}
+
+test('shop: price floor, buying takes stock, fee and totals', async () => {
+  const { farmer, buyer, product, order } = await shop();
+  assert.equal((await farmer.post('/api/products').send({ ...shelf, pricePerKg: 13 })).body.minimum, 14);
+  assert.equal((await buyer.post('/api/products').send(shelf)).body.code, 'farmer_only');
+  assert.equal((await order(farmer)).body.code, 'buyer_only');
+  const { id } = (await order(buyer)).body;
+  assert.equal((await buyer.get(`/api/products/${product}`)).body.stockKg, 40);
+  assert.equal((await order(buyer, { quantityKg: 41 })).body.code, 'not_enough_stock');
+  assert.equal((await order(buyer, { quantityKg: 1.5 })).status, 400);
+  const seen = (await buyer.get(`/api/orders/${id}`)).body;
+  assert.deepEqual([seen.price, seen.total, seen.payment.paid, seen.fee], [300, 300, true, undefined]);
+  const sold = (await farmer.get(`/api/orders/${id}`)).body;
+  assert.deepEqual([sold.fee, sold.earned, sold.contact.name], [6, 294, 'Shop Buyer']);
+  assert.equal((await farmer.get('/api/mine')).body.totals.earned, 294);
+});
+
+test('shop: buyers racing for the last kilos can never oversell', async () => {
+  const { buyer, product, order } = await shop({ stockKg: 25 });
+  const others = await Promise.all([...'abcd'].map((c) => join('buyer', `Racer ${c}`)));
+  const results = await Promise.all(others.map((o) => order(o)));
+  assert.equal(results.filter((r) => r.status === 201).length, 2);
+  assert.equal((await buyer.get(`/api/products/${product}`)).body.stockKg, 5);
+});
+
+test('delivery: priced by distance, needs an address and a known city', async () => {
+  const { buyer, order, product } = await shop();
+  const quote = (await buyer.get(`/api/products/${product}`)).body.deliveryPrices.find((q) => q.city === 'Chennai');
+  assert.ok(quote.km > 120 && quote.km < 190, `${quote.km} km`);
+  assert.equal(quote.cost, quote.km);
+  const send = { delivery: 'delivery', city: 'Chennai', address: '1 Beach Road', payment: 'cash' };
+  assert.equal((await order(buyer, { ...send, address: ' ' })).status, 400);
+  assert.equal((await order(buyer, { ...send, city: 'Atlantis' })).body.code, 'no_delivery');
+  const { id } = (await order(buyer, send)).body;
+  const seen = (await buyer.get(`/api/orders/${id}`)).body;
+  assert.equal(seen.total, 300 + quote.cost);
+  assert.equal(seen.payment.paid, false);
+});
+
+test('delivery: only pickup when the farmer is somewhere unknown', async () => {
+  const { buyer, order, product } = await shop({}, 'Small Village');
+  assert.deepEqual((await buyer.get(`/api/products/${product}`)).body.deliveryPrices, []);
+  assert.equal((await order(buyer, { delivery: 'delivery', city: 'Chennai', address: 'x' })).body.code, 'no_delivery');
+  assert.equal((await order(buyer)).status, 201);
+});
+
+test('orders: private, move one stage at a time, cash is paid on arrival', async () => {
+  const { farmer, buyer, order } = await shop();
+  const stranger = await join('buyer', 'Stranger');
+  const rival = await join('farmer', 'Rival Farmer');
+  const { id } = (await order(buyer, { delivery: 'delivery', city: 'Pune', address: 'x', payment: 'cash' })).body;
+  const url = `/api/orders/${id}`;
+  for (const who of [stranger, rival]) assert.equal((await who.get(url)).status, 404);
+  const next = (status, who = farmer) => who.post(`${url}/next`).send({ status });
+  assert.equal((await next('packed', buyer)).body.code, 'farmer_only');
+  assert.equal((await next('packed', rival)).status, 404);
+  assert.equal((await next('delivered')).body.code, 'order_changed');
+  assert.equal((await next('packed')).body.status, 'packed');
+  assert.equal((await next('packed')).body.code, 'order_changed');
+  assert.equal((await buyer.post(`${url}/cancel`)).body.code, 'cannot_cancel');
+  assert.equal((await next('sent')).body.payment.paid, false);
+  const done = (await next('delivered')).body;
+  assert.equal(done.payment.paid, true);
+  assert.deepEqual(done.history.map((h) => h.status), ['placed', 'packed', 'sent', 'delivered']);
+});
+
+test('orders: cancelling returns the stock once and refunds', async () => {
+  const { farmer, buyer, product, order } = await shop();
+  const { id } = (await order(buyer)).body;
+  const results = await Promise.all([1, 2].map(() => buyer.post(`/api/orders/${id}/cancel`)));
+  assert.deepEqual(results.map((r) => r.status).sort(), [200, 409]);
+  const o = (await buyer.get(`/api/orders/${id}`)).body;
+  assert.deepEqual([o.status, o.payment.paid, o.payment.refunded], ['cancelled', false, true]);
+  assert.equal((await buyer.get(`/api/products/${product}`)).body.stockKg, 50);
+  assert.equal((await farmer.post(`/api/orders/${id}/next`).send({ status: 'packed' })).status, 409);
+  assert.equal((await farmer.get('/api/mine')).body.totals.sold, 0);
+});
+
+test('a farmer can stop selling, only their own produce', async () => {
+  const { farmer, buyer, product, order } = await shop();
+  const other = await join('farmer', 'Other Seller');
+  assert.equal((await other.delete(`/api/products/${product}`)).status, 404);
+  assert.equal((await farmer.delete(`/api/products/${product}`)).status, 204);
+  assert.equal((await buyer.get('/api/products')).body.items.length, 0);
+  assert.equal((await order(buyer)).body.code, 'not_enough_stock');
+});
+
+test('auction winner orders once, after the close, and nobody else can', async () => {
+  const { farmer, buyer, rival, bid, url } = await market();
+  const auction = url.split('/').at(-1);
+  const order = (who) => who.post('/api/orders').send({ auction, ...pickup });
+  await bid(rival, 2100);
+  await bid(buyer, 3000);
+  assert.equal((await order(buyer)).body.code, 'cannot_order');
+  now = new Date(now.getTime() + 60 * MINUTE);
+  assert.equal((await order(rival)).body.code, 'cannot_order');
+  const results = await Promise.all([order(buyer), order(buyer)]);
+  assert.deepEqual(results.map((r) => r.status).sort(), [201, 409]);
+  const { id } = results.find((r) => r.status === 201).body;
+  const seen = (await farmer.get(`/api/orders/${id}`)).body;
+  assert.deepEqual([seen.price, seen.earned, seen.quantityKg], [3000, 2940, 100]);
+  assert.equal((await buyer.get(url)).body.order, id);
+  assert.equal((await buyer.post(`/api/orders/${id}/cancel`)).body.code, 'cannot_cancel');
+  assert.equal((await farmer.get('/api/mine')).body.totals.earned, 2940);
 });

@@ -1,13 +1,14 @@
 import { useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import {
   Alert, Box, Button, InputAdornment, Rating, TextField, Typography,
 } from '@mui/material';
 import { api, statusOf, useApi, useNow } from '../api.js';
 import { useLanguage } from '../i18n.jsx';
 import { INK, panel } from '../theme.js';
+import Checkout from '../Checkout.jsx';
 import { checkRecord } from '../record.js';
-import { Countdown, Loading, Photo, Row, Panel, Price, SaveButton, perKg } from '../parts.jsx';
+import { Countdown, Loading, Photo, Row, Panel, Price, SaveButton, TwoColumns, perKg } from '../parts.jsx';
 
 function BidForm({ auction, onDone }) {
   const { t, money, error: show } = useLanguage();
@@ -55,7 +56,7 @@ function BidForm({ auction, onDone }) {
   );
 }
 
-function Outcome({ auction }) {
+function Outcome({ auction, user }) {
   const { t, money } = useLanguage();
   const { contact, sale, mine } = auction;
   return (
@@ -70,12 +71,16 @@ function Outcome({ auction }) {
       )}
       {contact && (
         <>
-          <Typography variant="subtitle2" component="h3" sx={{ mt: 2, mb: 0.5 }}>{t(mine ? 'contact_buyer' : 'contact_farmer')}</Typography>
+          <Typography variant="subtitle2" component="h3" sx={{ mt: 2, mb: 0.5 }}>{t(mine ? 'buyer' : 'farmer')}</Typography>
           <Row label={t('name')}>{contact.name}</Row>
           <Row label={t('email')}>{contact.email}</Row>
           {contact.phone && <Row label={t('phone')}>{contact.phone}</Row>}
           {contact.city && <Row label={t('city')}>{contact.city}</Row>}
         </>
+      )}
+      {auction.order && <Button component={Link} to={`/orders/${auction.order}`} variant="contained" color="secondary" sx={{ mt: 2 }}>{t('view_order')}</Button>}
+      {auction.leading && !auction.order && (
+        <Checkout item={{ auction: auction.id }} price={auction.highestBid} deliveryPrices={auction.deliveryPrices ?? []} user={user} />
       )}
       {!auction.highestBid && <Typography>{t('not_sold')}</Typography>}
     </Box>
@@ -175,7 +180,7 @@ export default function Auction({ user, setUser }) {
   const label = a.highestBid ? (status === 'ended' ? 'sold_for' : 'current_bid') : 'start_price';
 
   return (
-    <Box sx={{ display: 'grid', gap: { xs: 2.5, md: 4 }, gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'minmax(0, 1.2fr) minmax(0, 1fr)' }, alignItems: 'start' }}>
+    <TwoColumns>
       <Box>
         <Box sx={{ ...panel, p: '6px', position: 'relative' }}>
           <Photo auction={a} height={{ xs: 260, md: 440 }} sizes="(max-width: 900px) 100vw, 660px" />
@@ -201,7 +206,7 @@ export default function Auction({ user, setUser }) {
           <Typography>{t('per_kg', { x: money(perKg(a)) })}</Typography>
         </Box>
         {status === 'live' && user.role === 'buyer' && <BidForm auction={a} onDone={setData} />}
-        {status === 'ended' && <Outcome auction={a} />}
+        {status === 'ended' && <Outcome auction={a} user={user} />}
         <Box sx={{ my: 2.5 }}>
           <Typography variant="h3" component="h2" sx={{ mb: 1 }}>{t('details')}</Typography>
           <Row label={t('crop')}>{t(`crop_${a.crop}`)}</Row>
@@ -212,6 +217,6 @@ export default function Auction({ user, setUser }) {
         <Typography variant="h3" component="h2" sx={{ mb: 0.5 }}>{t('last_bids')}</Typography>
         <BidRecord auction={a} />
       </Panel>
-    </Box>
+    </TwoColumns>
   );
 }

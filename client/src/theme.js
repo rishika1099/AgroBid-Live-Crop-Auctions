@@ -69,6 +69,14 @@ export default createTheme({
       styleOverrides: { root: { backgroundColor: '#fff8e6' }, notchedOutline: { borderWidth: 2, borderColor: WOOD } },
     },
     MuiInputLabel: { styleOverrides: { shrink: { backgroundColor: '#fff8e6', paddingInline: 4, marginLeft: -4 } } },
+    MuiToggleButton: {
+      styleOverrides: {
+        root: {
+          border: `3px solid ${WOOD}`, color: INK, backgroundColor: '#fff6dd', lineHeight: 1.2, minHeight: 48,
+          '&.Mui-selected, &.Mui-selected:hover': { backgroundColor: GOLD, color: INK },
+        },
+      },
+    },
     MuiMenu: { styleOverrides: { paper: { border: `4px solid ${INK}` } } },
     MuiAlert: { styleOverrides: { root: { border: '2px solid currentColor' } } },
   },

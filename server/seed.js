@@ -1,6 +1,8 @@
 import bcrypt from 'bcryptjs';
 import mongoose from 'mongoose';
-import { User, Auction } from './models.js';
+import { User, Auction, Order, Product } from './models.js';
+import { feeFor } from './crops.js';
+import { deliveryPrices } from './delivery.js';
 import { bidHash, FIRST } from './record.js';
 
 // Made-up accounts, created only in an empty local or demo database, never in one set by MONGODB_URI.
@@ -38,7 +40,7 @@ export async function seedIfEmpty() {
       highestBid: list[0]?.amount ?? 0, highestBidder: list[0]?.bidder,
     };
   };
-  await Auction.create([
+  const auctions = await Auction.create([
     lot(farmer, 'grapes', 'Fresh Grapes', 50, 2300, -1, 2, [[buyer2, 2300, -0.8], [buyer, 2600, -0.5]]),
     lot(farmer2, 'onion', 'Red Onions', 200, 3200, -3, 5, [[buyer, 3300, -2], [buyer2, 3650, -1]]),
     lot(farmer, 'banana', 'Fresh Bananas', 100, 1900, -0.5, 26),
@@ -48,6 +50,33 @@ export async function seedIfEmpty() {
     lot(farmer, 'tomato', 'Vine Tomatoes', 80, 1200, -60, -50, [[buyer2, 1500, -55]]),
     lot(farmer2, 'potato', 'Table Potatoes', 300, 3900, -40, -30, [[buyer, 4200, -35]]),
     lot(farmer2, 'maize', 'Sweet Maize', 60, 1300, -30, -20),
+  ]);
+
+  const shelf = (seller, crop, title, stockKg, pricePerKg) => ({ seller, crop, title, stockKg, pricePerKg, harvestDate: at(-40) });
+  const products = await Product.create([
+    shelf(farmer2, 'potato', 'Washed Potatoes', 250, 24),
+    shelf(farmer, 'tomato', 'Country Tomatoes', 90, 32),
+    shelf(farmer2, 'onion', 'Nashik Onions', 180, 34),
+    shelf(farmer, 'banana', 'Yelakki Bananas', 60, 58),
+    shelf(farmer, 'rice', 'Ponni Rice', 400, 52),
+    shelf(farmer2, 'grapes', 'Thompson Grapes', 45, 95),
+  ], { ordered: true });
+
+  const order = (item, seller, quantityKg, price, method, city, stages, payment) => ({
+    ...item, seller, buyer, quantityKg, price,
+    fee: feeFor(price),
+    delivery: { method, address: '12 Lake View Road', ...deliveryPrices(seller.city).find((q) => q.city === city) },
+    payment: { method: payment, paid: true, reference: 'ABSAMPLE' },
+    status: stages.at(-1)[0],
+    history: stages.map(([status, hour]) => ({ status, at: at(hour) })),
+  });
+  const rice = products.find((p) => p.crop === 'rice');
+  const mangoes = auctions.find((a) => a.crop === 'mango');
+  await Order.create([
+    order({ auction: mangoes, crop: 'mango', title: mangoes.title }, farmer, 40, 3400, 'delivery', 'Chennai',
+      [['placed', -71], ['packed', -66], ['sent', -60], ['delivered', -46]], 'upi'),
+    order({ product: rice, crop: 'rice', title: rice.title }, farmer, 25, 1300, 'delivery', 'Chennai',
+      [['placed', -20], ['packed', -8]], 'card'),
   ]);
   return true;
 }

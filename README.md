@@ -16,8 +16,13 @@ An online marketplace where farmers auction their harvest directly to buyers, wi
 
 1. A farmer lists a crop with a start price and a closing time.
 2. Buyers bid. Each bid must beat the last one.
-3. When time runs out, the highest bidder wins, and the two get each other's contact details to arrange payment and delivery.
-4. The buyer can leave a review, and the farmer can reply.
+3. When time runs out, the highest bidder wins, chooses pickup or delivery, and pays.
+4. The farmer packs and sends the order, and the buyer follows it until it arrives.
+5. The buyer can leave a review, and the farmer can reply.
+
+**The shop** sells smaller amounts at a fixed price per kg, with no bidding.
+
+![Tracking an order](docs/images/order.jpg)
 
 **Fair to farmers:** an auction cannot start below the crop's baseline price, and AgroBid's 2% fee is shown before the farmer lists. Baseline prices and the fee are sample figures, set in `server/crops.js`.
 
@@ -67,6 +72,8 @@ npm start
 |---|---|
 | `docs/STARTUP_PLAN.md` | The startup plan |
 | `server/app.js` | Accounts, auctions, bids and reviews |
+| `server/shop.js` | The shop, orders and payment |
+| `server/delivery.js` | Cities and delivery prices |
 | `server/models.js` | What is stored in MongoDB |
 | `server/crops.js` | Baseline prices and the fee |
 | `client/src/pages/` | One file per screen |
@@ -79,6 +86,7 @@ Built with React, Material UI, Express and MongoDB.
 
 The pixel art is original, drawn by `art/make_art.py`, in the spirit of cosy farming games like Stardew Valley (no game assets are used).
 
-## Not included
+## Good to know
 
-Online payment, delivery, Google sign-up and fixed-price sales to consumers are in the plan but not in the app.
+- **Payment is for practice.** Choosing UPI or card marks an order as paid, but no money moves and no card or UPI details are asked for. To take real payments, connect a payment company such as Razorpay in `server/shop.js`.
+- **Delivery** is priced per kilometre between the cities in `server/delivery.js`, at a sample rate. The farmer sends the goods and updates the order.

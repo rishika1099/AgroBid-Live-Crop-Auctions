@@ -104,10 +104,10 @@ A website that works on phones, including on slow connections.
 | Baseline prices and visible fee | Yes, with sample figures |
 | Sales totals, purchases, reviews and replies | Yes |
 | Languages | English, Hindi and Telugu |
-| Sign up with Google | Not yet |
-| Online payment | Not yet |
-| Pickup and delivery | Not yet: the farmer and winner get each other's contact details |
-| Fixed-price sales to consumers | Not yet |
+| Accounts | Our own sign-up and login |
+| Online payment | Practice version: UPI, card or cash, with no real money |
+| Pickup and delivery | Yes: priced per kilometre, with order tracking. The farmer sends the goods |
+| Fixed-price sales to consumers | Yes: the shop, sold by the kg |
 | Warehouse stock tracking | Not yet |
 
 ## Who it is for
