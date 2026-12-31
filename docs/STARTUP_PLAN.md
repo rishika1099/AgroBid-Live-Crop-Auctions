@@ -103,7 +103,7 @@ A website that works on phones, including on slow connections.
 | Timed auctions, live bidding, bid history | Yes |
 | Baseline prices and visible fee | Yes, with sample figures |
 | Sales totals, purchases, reviews and replies | Yes |
-| Languages | English, Hindi and Tamil |
+| Languages | English, Hindi and Telugu |
 | Sign up with Google | Not yet |
 | Online payment | Not yet |
 | Pickup and delivery | Not yet: the farmer and winner get each other's contact details |

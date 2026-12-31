@@ -22,7 +22,7 @@ export const board = {
   imageRendering: 'pixelated',
 };
 
-const display = '"Jersey 15", "Baloo 2", "Baloo Thambi 2", sans-serif';
+const display = '"Jersey 15", "Baloo 2", "Baloo Tammudu 2", sans-serif';
 const heading = { fontFamily: display, fontWeight: 600, fontSynthesis: 'none', color: INK };
 
 export default createTheme({
@@ -37,13 +37,13 @@ export default createTheme({
   },
   shape: { borderRadius: 0 },
   typography: {
-    fontFamily: '"Mukta", "Mukta Malar", sans-serif',
+    fontFamily: '"Mukta", "Hind Guntur", sans-serif',
     fontWeightMedium: 600,
     fontWeightBold: 600,
-    // Tamil words are long, so its headings are smaller.
-    h1: { ...heading, fontSize: 'clamp(2.7rem, 5.4vw, 4.2rem)', lineHeight: 1.1, '&:lang(ta)': { fontSize: 'clamp(1.8rem, 4vw, 3rem)', lineHeight: 1.25 } },
+    // Telugu words are long, so its headings are smaller.
+    h1: { ...heading, fontSize: 'clamp(2.7rem, 5.4vw, 4.2rem)', lineHeight: 1.1, '&:lang(te)': { fontSize: 'clamp(1.8rem, 4vw, 3rem)', lineHeight: 1.25 } },
     h2: { ...heading, fontSize: 'clamp(2.1rem, 3.8vw, 2.7rem)', lineHeight: 1.1 },
-    h3: { ...heading, fontSize: '1.85rem', lineHeight: 1.2, '&:lang(ta)': { fontSize: '1.4rem' } },
+    h3: { ...heading, fontSize: '1.85rem', lineHeight: 1.2, '&:lang(te)': { fontSize: '1.4rem' } },
     h4: { ...heading, fontSize: '1.65rem', lineHeight: 1.25 },
     body1: { fontSize: '1.06rem' },
     body2: { fontSize: '1rem' },
