@@ -2,6 +2,8 @@
 
 An online marketplace where farmers auction their harvest directly to buyers, without middlemen.
 
+**[Try the live demo](https://agrobid-k6kk.onrender.com)**. No sign-up needed. The first visit can take about a minute while the free server wakes up.
+
 **This is a course project.** AgroBid was a group startup idea for Lean Startup Management (MGT1022) at VIT Vellore (Vellore Institute of Technology), Winter Semester 2021-22. This repository has the business plan and a new version of the app, rebuilt from the report in December 2026.
 
 **[Read the full startup plan](docs/STARTUP_PLAN.md)**: the problem, survey, business model, costs, risks and funding.
