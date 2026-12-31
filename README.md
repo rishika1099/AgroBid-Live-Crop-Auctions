@@ -19,6 +19,8 @@ An online marketplace where farmers auction their harvest directly to buyers, wi
 
 **Fair to buyers:** the server decides the time and the price. If two people send the same bid at the same moment, only one is accepted.
 
+Listings without a photo from the farmer show a stock photo of the crop, labelled "Sample photo" ([credits](docs/PHOTO_CREDITS.md)).
+
 The app works on phones, shrinks photos before upload, and is available in English, Hindi and Tamil. The Hindi and Tamil text has not been checked by a native speaker.
 
 ![Bidding on an auction](docs/images/bidding.jpg)

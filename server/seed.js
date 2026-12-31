@@ -12,10 +12,10 @@ export async function seedIfEmpty() {
   if (await User.exists({})) return false;
   const passwordHash = await bcrypt.hash(DEMO_PASSWORD, 10);
   const [farmer, farmer2, buyer, buyer2] = await User.create([
-    { name: 'Demo Farmer', email: DEMO_FARMER, role: 'farmer', city: 'Vellore', phone: '00000 00001' },
-    { name: 'Sample Farms', email: 'farmer2@example.com', role: 'farmer', city: 'Nashik', phone: '00000 00002' },
-    { name: 'Demo Buyer', email: DEMO_BUYER, role: 'buyer', city: 'Chennai', phone: '00000 00003' },
-    { name: 'Sample Grocers', email: 'buyer2@example.com', role: 'buyer', city: 'Bengaluru', phone: '00000 00004' },
+    { name: 'Murugan Selvam', email: DEMO_FARMER, role: 'farmer', city: 'Vellore', phone: '00000 00001' },
+    { name: 'Ramesh Patil', email: 'farmer2@example.com', role: 'farmer', city: 'Nashik', phone: '00000 00002' },
+    { name: 'Lakshmi Kumar', email: DEMO_BUYER, role: 'buyer', city: 'Chennai', phone: '00000 00003' },
+    { name: 'Suresh Gowda', email: 'buyer2@example.com', role: 'buyer', city: 'Bengaluru', phone: '00000 00004' },
   ].map((u) => ({ ...u, passwordHash })), { ordered: true });
 
   const now = Date.now();

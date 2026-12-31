@@ -5,25 +5,24 @@ import {
 import { useLanguage } from './i18n.jsx';
 import { statusOf } from './api.js';
 
-const EMOJI = {
-  wheat: '🌾', rice: '🍚', maize: '🌽', potato: '🥔', onion: '🧅', tomato: '🍅', banana: '🍌', mango: '🥭', grapes: '🍇',
-};
-
 export const initials = (name) => name.split(/\s+/).slice(0, 2).map((w) => [...w][0]).join('').toUpperCase();
 
-export function Photo({ auction, height }) {
-  if (auction.image) {
-    return (
-      <Box component="img" src={`/api/images/${auction.image}`} alt={auction.title} loading="lazy"
-        sx={{ width: '100%', height, objectFit: 'cover', display: 'block' }} />
-    );
-  }
+// The farmer's own photo, or a stock photo of the crop that is labelled as one.
+export function Photo({ auction, height, sizes }) {
+  const { t } = useLanguage();
+  const stock = `/crops/${auction.crop}`;
+  const source = auction.image
+    ? { src: `/api/images/${auction.image}`, alt: auction.title }
+    : { src: `${stock}.webp`, srcSet: `${stock}-small.webp 600w, ${stock}.webp 960w`, sizes, alt: t(`crop_${auction.crop}`) };
   return (
-    <Box aria-hidden sx={{
-      height, display: 'grid', placeItems: 'center', fontSize: height / 2.2,
-      background: 'linear-gradient(#cfe8f5 55%, #c5e1a5 55%)',
-    }}>
-      {EMOJI[auction.crop]}
+    <Box sx={{ position: 'relative', height, bgcolor: '#e3ecd8' }}>
+      <Box component="img" loading="lazy" {...source}
+        sx={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+      {!auction.image && (
+        <Typography variant="caption" sx={{ position: 'absolute', right: 8, bottom: 8, px: 0.75, borderRadius: 1, color: '#fff', bgcolor: 'rgba(0,0,0,.65)' }}>
+          {t('sample_photo')}
+        </Typography>
+      )}
     </Box>
   );
 }
@@ -56,7 +55,7 @@ export function AuctionCard({ auction, now, children }) {
           subheader={auction.seller.city}
           sx={{ py: 1.25 }}
         />
-        <Photo auction={auction} height={130} />
+        <Photo auction={auction} height={170} sizes="(max-width: 600px) 100vw, 400px" />
         <CardContent>
           <Typography component="h3" sx={{ fontSize: 18, color: 'success.main', mb: 1 }}>{auction.title}</Typography>
           <Row label={t('quantity')}>{auction.quantityKg.toLocaleString('en-IN')} kg</Row>

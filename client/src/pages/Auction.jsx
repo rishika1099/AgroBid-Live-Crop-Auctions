@@ -137,7 +137,7 @@ export default function Auction({ user }) {
       <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'repeat(2, minmax(0, 1fr))' }, alignItems: 'start' }}>
         <Box>
           <Paper variant="outlined" sx={{ overflow: 'hidden' }}>
-            <Photo auction={a} height={300} />
+            <Photo auction={a} height={300} sizes="(max-width: 900px) 100vw, 500px" />
             <Box sx={{ p: 2, textAlign: 'center' }}>
               <Typography sx={{ fontSize: 20, color: '#a84300' }}>
                 {a.highestBid ? `${t(status === 'ended' ? 'sold_for' : 'current_bid')}: ${money(a.highestBid)}` : t('no_bids')}

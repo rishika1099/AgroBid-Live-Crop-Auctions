@@ -54,6 +54,7 @@ const STRINGS = {
   description: ['Description', 'विवरण', 'விவரம்'],
   harvest_date: ['Harvest date', 'कटाई की तारीख', 'அறுவடை தேதி'],
   add_photo: ['Add photo', 'फ़ोटो जोड़ें', 'புகைப்படம் சேர்'],
+  sample_photo: ['Sample photo', 'नमूना फ़ोटो', 'மாதிரி புகைப்படம்'],
   change_photo: ['Change photo', 'फ़ोटो बदलें', 'புகைப்படத்தை மாற்று'],
   minimum: ['Minimum {x} for the whole lot', 'पूरे माल के लिए कम से कम {x}', 'மொத்த அளவிற்கும் குறைந்தபட்சம் {x}'],
   fee_note: ['AgroBid keeps {p}% of the winning bid. If it sells at the start price, you receive {x}.', 'AgroBid जीतने वाली बोली का {p}% रखता है। शुरुआती कीमत पर बिकने पर आपको {x} मिलेंगे।', 'வெற்றி ஏலத்தொகையில் {p}% AgroBid எடுத்துக்கொள்ளும். தொடக்க விலையில் விற்றால் உங்களுக்கு {x} கிடைக்கும்.'],
