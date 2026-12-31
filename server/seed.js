@@ -3,7 +3,7 @@ import mongoose from 'mongoose';
 import { User, Auction } from './models.js';
 import { bidHash, FIRST } from './record.js';
 
-// Made-up accounts, created only in an empty local database, never in one set by MONGODB_URI.
+// Made-up accounts, created only in an empty local or demo database, never in one set by MONGODB_URI.
 export const DEMO_PASSWORD = 'harvest123';
 export const DEMO_FARMER = 'farmer@example.com';
 export const DEMO_BUYER = 'buyer@example.com';

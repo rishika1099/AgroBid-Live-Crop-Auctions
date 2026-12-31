@@ -9,7 +9,7 @@ import { Panel, Pixel, Sign } from '../parts.jsx';
 
 const wide = { maxWidth: 1240, mx: 'auto', px: { xs: 2, sm: 3 } };
 
-function AccountForm({ onUser }) {
+function AccountForm({ onUser, demo }) {
   const { t, error: show } = useLanguage();
   const [mode, setMode] = useState('login');
   const [role, setRole] = useState('farmer');
@@ -17,21 +17,35 @@ function AccountForm({ onUser }) {
   const [busy, setBusy] = useState(false);
   const signup = mode === 'signup';
 
-  const submit = async (e) => {
-    e.preventDefault();
-    const data = Object.fromEntries(new FormData(e.currentTarget));
+  const send = async (path, data) => {
     setBusy(true);
     setError(null);
     try {
-      onUser(await api(`/${mode}`, { method: 'POST', data: signup ? { ...data, role } : data }));
+      onUser(await api(path, { method: 'POST', data }));
     } catch (err) {
       setError(err);
       setBusy(false);
     }
   };
+  const submit = (e) => {
+    e.preventDefault();
+    const data = Object.fromEntries(new FormData(e.currentTarget));
+    send(`/${mode}`, signup ? { ...data, role } : data);
+  };
 
   return (
     <Panel>
+      {demo && (
+        <Box sx={{ mb: 2 }}>
+          <Typography sx={{ mb: 1.5 }}>{t('demo_note')}</Typography>
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+            {['farmer', 'buyer'].map((who) => (
+              <Button key={who} variant="contained" color="secondary" disabled={busy} sx={{ flex: '1 1 160px' }}
+                onClick={() => send('/login', demo[who])}>{t(`demo_${who}`)}</Button>
+            ))}
+          </Box>
+        </Box>
+      )}
       <Tabs value={mode} onChange={(e, v) => { setMode(v); setError(null); }} variant="fullWidth" sx={{ mb: 2.5 }}>
         <Tab value="login" label={t('login')} />
         <Tab value="signup" label={t('signup')} />
@@ -87,7 +101,7 @@ export default function Landing({ onUser, config }) {
             <Typography variant="h1" sx={{ mb: 1.5 }}>{t('tagline')}</Typography>
             <Typography sx={{ fontSize: '1.2rem' }}>{t('intro')}</Typography>
           </Panel>
-          <AccountForm onUser={onUser} />
+          <AccountForm onUser={onUser} demo={config.demo} />
         </Box>
       </Box>
       <Box sx={{ ...board, borderBlock: `4px solid ${INK}` }}>

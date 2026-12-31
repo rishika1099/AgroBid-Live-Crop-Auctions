@@ -57,6 +57,8 @@ npm run build
 npm start
 ```
 
+**As a free demo**, no database is needed. On [Render](https://render.com), create a web service from this repository with the build command `npm ci --include=dev && npm run build`, the start command `npm start`, and the environment variables `DEMO=true` and `MONGOMS_PREFER_GLOBAL_PATH=false`. The demo has sample accounts, and everything in it resets on every restart.
+
 ## Files
 
 | Path | What it does |

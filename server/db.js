@@ -12,7 +12,11 @@ export async function connect(uri) {
   const dbPath = new URL('../.data', import.meta.url).pathname;
   await mkdir(dbPath, { recursive: true });
   const server = await MongoMemoryServer.create({
-    instance: { dbPath: decodeURIComponent(dbPath), storageEngine: 'wiredTiger' },
+    instance: {
+      dbPath: decodeURIComponent(dbPath),
+      storageEngine: 'wiredTiger',
+      args: ['--wiredTigerCacheSizeGB', '0.25'], // small enough for a free server
+    },
   });
   await mongoose.connect(server.getUri('agrobid'));
   return {

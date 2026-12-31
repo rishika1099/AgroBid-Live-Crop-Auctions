@@ -8,6 +8,7 @@ import { rateLimit } from 'express-rate-limit';
 import { z } from 'zod';
 import { User, Auction, Image } from './models.js';
 import { bidHash, FIRST } from './record.js';
+import { DEMO_BUYER, DEMO_FARMER, DEMO_PASSWORD } from './seed.js';
 import { CROPS, FEE_RATE, minStartPrice, feeFor } from './crops.js';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -89,7 +90,7 @@ const summary = (a) => ({
   review: a.review ?? null,
 });
 
-export function createApp({ jwtSecret, production = false, clock = () => new Date(), authLimit = 20 }) {
+export function createApp({ jwtSecret, production = false, demo = false, clock = () => new Date(), authLimit = 20 }) {
   if (!jwtSecret) throw new Error('jwtSecret is required');
   const app = express();
   app.disable('x-powered-by');
@@ -139,7 +140,11 @@ export function createApp({ jwtSecret, production = false, clock = () => new Dat
 
   // Accounts
 
-  api.get('/config', (req, res) => res.json({ crops: CROPS, feeRate: FEE_RATE }));
+  const demoLogins = {
+    farmer: { email: DEMO_FARMER, password: DEMO_PASSWORD },
+    buyer: { email: DEMO_BUYER, password: DEMO_PASSWORD },
+  };
+  api.get('/config', (req, res) => res.json({ crops: CROPS, feeRate: FEE_RATE, demo: demo && demoLogins }));
 
   api.post('/signup', limiter, body('signup'), async (req, res) => {
     const { password, ...rest } = req.data;
